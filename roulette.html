@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>American Roulette</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes shimmer {
+            0% { transform: translateX(-200%); }
+            100% { transform: translateX(200%); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const DollarSign = ({ size = 24, className = '' }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+        );
+
+        const RotateCcw = ({ size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 2v6h6"></path>
+                <path d="M3 13a9 9 0 1 0 3-7.7L3 8"></path>
+            </svg>
+        );
+
+        const RouletteGame = () => {
+            const [balance, setBalance] = useState(1000);
+            const [betAmount, setBetAmount] = useState(10);
+            const [bets, setBets] = useState({});
+            const [result, setResult] = useState(null);
+            const [spinning, setSpinning] = useState(false);
+            const [history, setHistory] = useState([]);
+            const [showResult, setShowResult] = useState(false);
+
+            const redNumbers = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+
+            const getNumberColor = (num) => {
+                if (num === 0 || num === '00') return 'green';
+                return redNumbers.includes(num) ? 'red' : 'black';
+            };
+
+            const placeBet = (type, value) => {
+                const totalBets = Object.values(bets).reduce((sum, bet) => sum + bet.amount, 0);
+                if (totalBets + betAmount > balance) {
+                    alert('Insufficient balance!');
+                    return;
+                }
+
+                const key = `${type}-${value}`;
+                setBets(prev => ({
+                    ...prev,
+                    [key]: { type, value, amount: (prev[key]?.amount || 0) + betAmount }
+                }));
+            };
+
+            const clearBets = () => {
+                setBets({});
+                setResult(null);
+                setShowResult(false);
+            };
+
+            const spin = () => {
+                if (Object.keys(bets).length === 0) {
+                    alert('Place at least one bet!');
+                    return;
+                }
+
+                setSpinning(true);
+                setResult(null);
+                setShowResult(false);
+
+                const totalBetAmount = Object.values(bets).reduce((sum, bet) => sum + bet.amount, 0);
+                setBalance(prev => prev - totalBetAmount);
+
+                setTimeout(() => {
+                    const allNumbers = [0, '00', ...Array.from({length: 36}, (_, i) => i + 1)];
+                    const winningNumber = allNumbers[Math.floor(Math.random() * allNumbers.length)];
+                    const winningColor = getNumberColor(winningNumber);
+                    
+                    let winnings = 0;
+
+                    Object.entries(bets).forEach(([key, bet]) => {
+                        let won = false;
+                        let payout = 0;
+
+                        switch (bet.type) {
+                            case 'straight':
+                                if (bet.value === winningNumber) {
+                                    won = true;
+                                    payout = bet.amount * 35;
+                                }
+                                break;
+                            case 'color':
+                                if (bet.value === winningColor) {
+                                    won = true;
+                                    payout = bet.amount * 1;
+                                }
+                                break;
+                            case 'even-odd':
+                                if (typeof winningNumber === 'number' && winningNumber > 0) {
+                                    if (bet.value === 'even' && winningNumber % 2 === 0) {
+                                        won = true;
+                                        payout = bet.amount * 1;
+                                    } else if (bet.value === 'odd' && winningNumber % 2 === 1) {
+                                        won = true;
+                                        payout = bet.amount * 1;
+                                    }
+                                }
+                                break;
+                            case 'high-low':
+                                if (typeof winningNumber === 'number' && winningNumber > 0) {
+                                    if (bet.value === 'low' && winningNumber <= 18) {
+                                        won = true;
+                                        payout = bet.amount * 1;
+                                    } else if (bet.value === 'high' && winningNumber >= 19) {
+                                        won = true;
+                                        payout = bet.amount * 1;
+                                    }
+                                }
+                                break;
+                            case 'dozen':
+                                if (typeof winningNumber === 'number' && winningNumber > 0) {
+                                    const dozen = Math.ceil(winningNumber / 12);
+                                    if (dozen === bet.value) {
+                                        won = true;
+                                        payout = bet.amount * 2;
+                                    }
+                                }
+                                break;
+                            case 'column':
+                                if (typeof winningNumber === 'number' && winningNumber > 0) {
+                                    const col = (winningNumber - 1) % 3 + 1;
+                                    if (col === bet.value) {
+                                        won = true;
+                                        payout = bet.amount * 2;
+                                    }
+                                }
+                                break;
+                        }
+
+                        if (won) {
+                            winnings += bet.amount + payout;
+                        }
+                    });
+
+                    setBalance(prev => prev + winnings);
+                    setResult({
+                        number: winningNumber,
+                        color: winningColor,
+                        winnings,
+                        totalBet: totalBetAmount,
+                        netResult: winnings - totalBetAmount
+                    });
+                    
+                    setHistory(prev => [{
+                        number: winningNumber,
+                        color: winningColor,
+                        result: winnings - totalBetAmount
+                    }, ...prev.slice(0, 19)]);
+
+                    setSpinning(false);
+                    setShowResult(true);
+                    setBets({});
+                }, 2000);
+            };
+
+            const getTotalBetAmount = () => {
+                return Object.values(bets).reduce((sum, bet) => sum + bet.amount, 0);
+            };
+
+            const getBetOnSpace = (type, value) => {
+                const key = `${type}-${value}`;
+                return bets[key]?.amount || 0;
+            };
+
+            const tableRows = [
+                [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36],
+                [2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35],
+                [1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34]
+            ];
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 p-4 flex items-center justify-center overflow-auto">
+                    <div className="w-full max-w-[1600px]">
+                        <div className="text-center mb-4">
+                            <h1 className="text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 mb-1" style={{filter: 'drop-shadow(0 0 30px rgba(234,179,8,0.5))'}}>
+                                AMERICAN ROULETTE
+                            </h1>
+                            <div className="text-yellow-600/60 text-xs uppercase tracking-widest">Classic Casino Gaming</div>
+                        </div>
+
+                        <div className="bg-gradient-to-br from-slate-900/95 to-slate-800/95 backdrop-blur-xl rounded-xl p-4 mb-4 border-2 border-yellow-600/30" style={{boxShadow: '0 0 50px rgba(234,179,8,0.15)'}}>
+                            <div className="flex justify-between items-center flex-wrap gap-3">
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <div className="relative bg-gradient-to-br from-yellow-600/20 to-yellow-700/10 px-4 py-2 rounded-lg border-2 border-yellow-500/30">
+                                        <div className="text-yellow-400 text-xs font-bold uppercase tracking-wider">Balance</div>
+                                        <div className="text-white text-xl font-bold flex items-center gap-1">
+                                            <DollarSign size={20} className="text-yellow-400" />
+                                            {balance.toLocaleString()}
+                                        </div>
+                                    </div>
+
+                                    <div className="relative bg-gradient-to-br from-blue-600/20 to-blue-700/10 px-4 py-2 rounded-lg border-2 border-blue-500/30">
+                                        <div className="text-blue-400 text-xs font-bold uppercase tracking-wider">Chip</div>
+                                        <input
+                                            type="number"
+                                            value={betAmount}
+                                            onChange={(e) => setBetAmount(Math.max(1, parseInt(e.target.value) || 1))}
+                                            className="bg-transparent text-white text-xl font-bold w-20 outline-none"
+                                            min="1"
+                                            disabled={spinning}
+                                        />
+                                    </div>
+
+                                    <div className="relative bg-gradient-to-br from-purple-600/20 to-purple-700/10 px-4 py-2 rounded-lg border-2 border-purple-500/30">
+                                        <div className="text-purple-400 text-xs font-bold uppercase tracking-wider">Total</div>
+                                        <div className="text-white text-xl font-bold">${getTotalBetAmount().toLocaleString()}</div>
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={clearBets}
+                                        disabled={spinning}
+                                        className="relative px-5 py-2 rounded-lg font-bold text-sm shadow-xl transition-all disabled:cursor-not-allowed overflow-hidden"
+                                    >
+                                        <div className={`absolute inset-0 ${spinning ? 'bg-gradient-to-r from-gray-600 to-gray-700' : 'bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600'}`}></div>
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                                        <div className="relative flex items-center gap-2 text-white">
+                                            <RotateCcw size={16} />
+                                            Clear
+                                        </div>
+                                    </button>
+                                    
+                                    <button
+                                        onClick={spin}
+                                        disabled={spinning || Object.keys(bets).length === 0}
+                                        className="relative px-8 py-2 rounded-lg font-bold text-base shadow-2xl transition-all disabled:cursor-not-allowed overflow-hidden"
+                                    >
+                                        <div className={`absolute inset-0 ${
+                                            spinning || Object.keys(bets).length === 0
+                                                ? 'bg-gradient-to-r from-gray-600 to-gray-700'
+                                                : 'bg-gradient-to-r from-yellow-500 via-yellow-600 to-yellow-500 hover:from-yellow-400 hover:via-yellow-500 hover:to-yellow-400'
+                                        }`}></div>
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
+                                        <div className="relative text-white">
+                                            {spinning ? '🎰 SPINNING...' : '🎲 SPIN'}
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {showResult && result && (
+                            <div className={`relative overflow-hidden p-4 rounded-xl mb-4 border-4 shadow-2xl ${
+                                result.netResult >= 0 
+                                    ? 'bg-gradient-to-br from-green-600/30 via-green-700/20 to-green-800/30 border-green-400' 
+                                    : 'bg-gradient-to-br from-red-600/30 via-red-700/20 to-red-800/30 border-red-400'
+                            }`}>
+                                <div className="relative text-center">
+                                    <div className="text-white text-lg font-bold mb-2 uppercase tracking-wide">Winning Number</div>
+                                    <div className={`inline-block w-16 h-16 leading-[4rem] rounded-full text-2xl font-black ${
+                                        result.color === 'red' ? 'bg-gradient-to-br from-red-500 via-red-600 to-red-800' : 
+                                        result.color === 'black' ? 'bg-gradient-to-br from-gray-700 via-gray-900 to-black' : 
+                                        'bg-gradient-to-br from-green-500 via-green-600 to-green-800'
+                                    } border-4 border-white shadow-2xl text-white mb-2`} style={{animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'}}>
+                                        {result.number}
+                                    </div>
+                                    <div className="text-white text-xl font-bold">
+                                        {result.netResult >= 0 
+                                            ? `🎉 WON $${result.netResult.toLocaleString()}!` 
+                                            : `LOST $${Math.abs(result.netResult).toLocaleString()}`
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="relative">
+                            <div className="absolute inset-0 bg-gradient-to-br from-green-500/20 to-emerald-600/20 rounded-3xl blur-2xl"></div>
+                            
+                            <div className="relative bg-gradient-to-br from-green-700 via-green-800 to-emerald-900 p-6 rounded-2xl border-[12px] border-amber-900" style={{boxShadow: '0 0 100px rgba(0,0,0,0.5)'}}>
+                                <div className="absolute inset-[8px] border-2 border-yellow-700/30 rounded-xl pointer-events-none"></div>
+                                
+                                <div className="flex gap-2">
+                                    <div className="flex flex-col gap-1">
+                                        <button
+                                            onClick={() => placeBet('straight', 0)}
+                                            disabled={spinning}
+                                            className="relative w-14 h-28 bg-gradient-to-br from-green-600 to-green-800 hover:from-green-500 hover:to-green-700 active:scale-95 disabled:from-gray-700 disabled:to-gray-800 border-[3px] border-white/90 text-white font-black text-2xl rounded-md shadow-lg transition-all disabled:cursor-not-allowed"
+                                        >
+                                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-sm"></div>
+                                            <div className="relative">0</div>
+                                            {getBetOnSpace('straight', 0) > 0 && (
+                                                <div className="absolute -top-2 -right-2 bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black text-xs font-black rounded-full w-7 h-7 flex items-center justify-center border-[3px] border-white shadow-lg z-10" style={{animation: 'bounce 1s infinite'}}>
+                                                    ${getBetOnSpace('straight', 0)}
+                                                </div>
+                                            )}
+                                        </button>
+                                        <button
+                                            onClick={() => placeBet('straight', '00')}
+                                            disabled={spinning}
+                                            className="relative w-14 h-28 bg-gradient-to-br from-green-600 to-green-800 hover:from-green-500 hover:to-green-700 active:scale-95 disabled:from-gray-700 disabled:to-gray-800 border-[3px] border-white/90 text-white font-black text-xl rounded-md shadow-lg transition-all disabled:cursor-not-allowed"
+                                        >
+                                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-sm"></div>
+                                            <div className="relative">00</div>
+                                            {getBetOnSpace('straight', '00') > 0 && (
+                                                <div className="absolute -top-2 -right-2 bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black text-xs font-black rounded-full w-7 h-7 flex items-center justify-center border-[3px] border-white shadow-lg z-10" style={{animation: 'bounce 1s infinite'}}>
+                                                    ${getBetOnSpace('straight', '00')}
+                                                </div>
+                                            )}
+                                        </button>
+                                    </div>
+
+                                    <div className="flex-1">
+                                        <div className="space-y-1">
+                                            {tableRows.map((row, rowIdx) => (
+                                                <div key={rowIdx} className="flex gap-1">
+                                                    {row.map((num) => {
+                                                        const color = getNumberColor(num);
+                                                        return (
+                                                            <button
+                                                                key={num}
+                                                                onClick={() => placeBet('straight', num)}
+                                                                disabled={spinning}
+                                                                className={`relative w-14 h-[3.6rem] ${
+                                                                    color === 'red' 
+                                                                        ? 'bg-gradient-to-br from-red-600 to-red-800 hover:from-red-500 hover:to-red-700' 
+                                                                        : 'bg-gradient-to-br from-gray-800 to-black hover:from-gray-700 hover:to-gray-900'
+                                                                } active:scale-95 disabled:from-gray-700 disabled:to-gray-800 border-[3px] border-white/90 text-white font-black text-lg rounded-md shadow-lg transition-all disabled:cursor-not-allowed`}
+                                                            >
+                                                                <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent rounded-sm"></div>
+                                                                <div className="relative">{num}</div>
+                                                                {getBetOnSpace('straight', num) > 0 && (
+                                                                    <div className="absolute -top-2 -right-2 bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black text-xs font-black rounded-full w-7 h-7 flex items-center justify-center border-[3px] border-white shadow-lg z-10" style={{animation: 'bounce 1s infinite'}}>
+                                                                        ${getBetOnSpace('straight', num)}
+                                                                    </div>
+                                                                )}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                    <button
+                                                        onClick={() => placeBet('column', rowIdx === 0 ? 3 : rowIdx === 1 ? 2 : 1)}
+                                                        disabled={spinning}
+                                                        className="relative w-14 h-[3.6rem] bg-gradient-to-br from-green-800 to-green-900 hover:from-green-700 hover:to-green-800 active:scale-95 disabled:from-gray-700 disabled:to-gray-800 border-[3px] border-white/90 text-white font-bold text-xs rounded-md shadow-lg transition-all disabled:cursor-not-allowed"
+                                                    >
+                                                        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-sm"></div>
+                                                        <div className="relative">2:1</div>
+                                                        {getBetOnSpace('column', rowIdx === 0 ? 3 : rowIdx === 1 ? 2 : 1) > 0 && (
+                                                            <div className="absolute -top-2 -right-2 bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black text-xs font-black rounded-full w-7 h-7 flex items-center justify-center border-[3px] border-white shadow-lg z-10" style={{animation: 'bounce 1s infinite'}}>
+                                                                ${getBetOnSpace('column', rowIdx === 0 ? 3 : rowIdx === 1 ? 2 : 1)}
+                                                            </div>
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div className="mt-2 grid grid-cols-6 gap-1">
+                                            {[
+                                                { type: 'high-low', value: 'low', label: '1-18' },
+                                                { type: 'even-odd', value: 'even', label: 'EVEN' },
+                                                { type: 'color', value: 'red', label: 'RED', bg: 'from-red-600 to-red-800 hover:from-red-500 hover:to-red-700' },
+                                                { type: 'color', value: 'black', label: 'BLACK', bg: 'from-gray-800 to-black hover:from-gray-700 hover:to-gray-900' },
+                                                { type: 'even-odd', value: 'odd', label: 'ODD' },
+                                                { type: 'high-low', value: 'high', label: '19-36' }
+                                            ].map((bet, i) => (
+                                                <button
+                                                    key={i}
+                                                    onClick={() => placeBet(bet.type, bet.value)}
+                                                    disabled={spinning}
+                                                    className={`relative h-14 ${bet.bg || 'bg-gradient-to-br from-green-800 to-green-900 hover:from-green-700 hover:to-green-800'} active:scale-95 disabled:from-gray-700 disabled:to-gray-800 border-[3px] border-white/90 text-white font-bold text-sm rounded-md shadow-lg transition-all disabled:cursor-not-allowed`}
+                                                >
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-sm"></div>
+                                                    <div className="relative">{bet.label}</div>
+                                                    {getBetOnSpace(bet.type, bet.value) > 0 && (
+                                                        <div className="absolute -top-2 -right-2 bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black text-xs font-black rounded-full w-7 h-7 flex items-center justify-center border-[3px] border-white shadow-lg z-10" style={{animation: 'bounce 1s infinite'}}>
+                                                            ${getBetOnSpace(bet.type, bet.value)}
+                                                        </div>
+                                                    )}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        <div className="mt-1 grid grid-cols-3 gap-1">
+                                            {[1, 2, 3].map((dozen) => (
+                                                <button
+                                                    key={dozen}
+                                                    onClick={() => placeBet('dozen', dozen)}
+                                                    disabled={spinning}
+                                                    className="relative h-12 bg-gradient-to-br from-green-800 to-green-900 hover:from-green-700 hover:to-green-800 active:scale-95 disabled:from-gray-700 disabled:to-gray-800 border-[3px] border-white/90 text-white font-bold text-sm rounded-md shadow-lg transition-all disabled:cursor-not-allowed"
+                                                >
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-sm"></div>
+                                                    <div className="relative">
+                                                        {dozen === 1 ? '1st 12' : dozen === 2 ? '2nd 12' : '3rd 12'}
+                                                    </div>
+                                                    {getBetOnSpace('dozen', dozen) > 0 && (
+                                                        <div className="absolute -top-2 -right-2 bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black text-xs font-black rounded-full w-7 h-7 flex items-center justify-center border-[3px] border-white shadow-lg z-10" style={{animation: 'bounce 1s infinite'}}>
+                                                            ${getBetOnSpace('dozen', dozen)}
+                                                        </div>
+                                                    )}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {history.length > 0 && (
+                            <div className="mt-4 bg-gradient-to-br from-slate-900/95 to-slate-800/95 backdrop-blur-xl rounded-xl p-4 border-2 border-yellow-600/30" style={{boxShadow: '0 0 50px rgba(234,179,8,0.15)'}}>
+                                <h3 className="text-yellow-400 font-bold mb-3 text-sm uppercase tracking-widest flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 bg-yellow-400 rounded-full" style={{animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'}}></span>
+                                    Last 20 Spins
+                                </h3>
+                                <div className="flex gap-1.5 flex-wrap">
+                                    {history.map((h, i) => (
+                                        <div 
+                                            key={i} 
+                                            className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${
+                                                h.color === 'red' ? 'bg-gradient-to-br from-red-500 via-red-600 to-red-800' : 
+                                                h.color === 'black' ? 'bg-gradient-to-br from-gray-700 via-gray-900 to-black' : 
+                                                'bg-gradient-to-br from-green-500 via-green-600 to-green-800'
+                                            } text-white border-[3px] border-white shadow-lg transition-all hover:scale-110`}
+                                            style={{ opacity: 1 - (i * 0.04) }}
+                                        >
+                                            {h.number}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<RouletteGame />, document.getElementById('root'));
+    </script>
+</body>
+</html>
