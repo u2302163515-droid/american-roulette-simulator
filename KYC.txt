@@ -1,0 +1,125 @@
+MADISON AML/KYC & CTF POLICY - ASCII VERSION
+Version: 1.0
+Effective Date: [2022-08-22]
+Approved by: [Julianne DuFoe]
+Reviewed by: [Circle]
+
+1. INTRODUCTION
+
+This AML/KYC/CTF Policy (Policy) sets out the procedures and controls that Madison
+will apply to detect, prevent, and mitigate money laundering, terrorist financing,
+and related risks in accordance with applicable European Union AML/CFT
+regulations, including Directive (EU) 2015/849 (AMLD 5/6), the new EU Anti-Money
+Laundering Regulation (AMLR), and relevant national law.
+
+Scope:
+This Policy applies to all Madison personnel and any third parties performing
+onboarding, verification, transaction monitoring, or other compliance-related
+activities.
+
+2. REGULATORY FRAMEWORK
+
+Madison will comply with the following legal frameworks:
+
+- Markets in Crypto-Assets Regulation (MiCA) as it relates to CASP licensing
+  and obligations;
+- EU AML Directives 5 and 6 (AMLD 5/6);
+- EU AML Regulation (AMLR) harmonizing EU-wide KYC standards;
+- Sanctions and counter-terrorist financing rules as applicable;
+
+Madison's AML obligations cover customer verification, ongoing monitoring,
+suspicious transaction reporting, and record-keeping in line with these standards.
+
+3. GOVERNANCE AND COMPLIANCE OVERSIGHT
+
+Compliance Officer / MLRO
+Madison shall designate a Money Laundering Reporting Officer (MLRO) responsible
+for overseeing AML compliance, reporting to regulators, supervising KYC
+procedures, and filing Suspicious Activity Reports (SARs).
+
+The MLRO's responsibilities include:
+- Evaluating AML/CFT risks;
+- Approving high-risk customer relationships;
+- Overseeing training and transaction monitoring;
+- Reporting to financial intelligence units (FIUs) when required.
+
+4. CUSTOMER DUE DILIGENCE (CDD) AND KNOW YOUR CUSTOMER (KYC)
+
+Madison will perform risk-based customer identification and verification for all
+users who interact with Madison's services in a way that falls within CASP scope.
+
+4.1 Customer Identification
+
+Before onboarding, Madison will collect:
+- Full legal name
+- Date of birth
+- Nationality
+- Government-issued identity document (passport/ID)
+- Proof of address (utility bill or equivalent)
+
+Verification shall be conducted using reputable third-party identity
+verification providers.
+
+4.2 Enhanced Due Diligence (EDD)
+
+EDD applies when:
+- Customers present high-risk indicators (e.g., from high-risk jurisdictions);
+- Transactions are unusually large or complex;
+- Politically exposed persons (PEPs) are identified.
+
+Enhanced due diligence may include source of funds verification and additional
+documentation requests.
+
+5. ONGOING MONITORING AND REPORTING
+
+Madison will implement continuous monitoring of customer activity to identify
+unusual or suspicious behavior. Monitoring criteria include:
+- Large or irregular deposit/withdrawal patterns
+- Transactions inconsistent with user profile
+- Flows to/from high-risk jurisdictions
+
+Where suspicious activity is detected, the MLRO will submit a Suspicious
+Transaction Report (STR) to the appropriate national Financial Intelligence Unit
+without delay.
+
+6. RECORD-KEEPING
+
+All client identification records, transaction logs, and compliance documentation
+will be retained for a minimum of 5 years following the end of a customer
+relationship in compliance with EU AML standards.
+
+Records will be maintained in secure systems and made available to competent
+authorities upon request.
+
+7. SANCTIONS AND WATCHLIST SCREENING
+
+Madison will screen all customers against relevant sanctions lists, including:
+- EU Consolidated List
+- United Nations sanctions lists
+- Local national sanction lists
+
+High-risk or prohibited jurisdiction customers will be subject to additional
+scrutiny or refusal of service.
+
+8. TRAINING AND AWARENESS
+
+All staff involved in onboarding, monitoring, or compliance must receive regular
+training on:
+- AML/CFT regulations and changes;
+- Identification of suspicious patterns;
+- Reporting procedures;
+
+Training records shall be maintained and updated annually.
+
+9. POLICY REVIEW AND UPDATE
+
+This Policy will be reviewed at least annually or whenever regulatory changes
+occur. Updates must be approved by senior management and legal counsel.
+
+DISCLAIMER FOR PUBLICATION
+
+When publishing this policy for Madison users:
+- Clarify that this Policy is a regulatory disclosure and not legal advice.
+- State that users interaction with decentralized smart contracts is subject
+  to separate risk disclosures.
+- Make clear that compliance procedures are required by EU law for CASPs.
